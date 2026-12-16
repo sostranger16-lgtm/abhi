@@ -1,0 +1,294 @@
+{
+  "entities": {
+    "Patient": {
+      "title": "Patient",
+      "description": "Core inpatient or clinic patient registration record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "regNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "age": { "type": "number" },
+        "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+        "contact": { "type": "string", "maxLength": 120 },
+        "emergencyContact": { "type": "string", "maxLength": 120 },
+        "admissionDate": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "ward": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "bedNumber": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "department": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "diagnosis": { "type": "string", "maxLength": 300 },
+        "attendingDoctor": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": {
+          "type": "string",
+          "enum": ["Admitted", "Waiting Exam", "Under Observation", "Critical", "Discharged"]
+        },
+        "assignedIntern": { "type": "string", "maxLength": 120 },
+        "isTodayVisit": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "regNumber",
+        "name",
+        "age",
+        "gender",
+        "contact",
+        "emergencyContact",
+        "admissionDate",
+        "ward",
+        "bedNumber",
+        "department",
+        "diagnosis",
+        "attendingDoctor",
+        "status",
+        "assignedIntern",
+        "isTodayVisit",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Examination": {
+      "title": "Examination",
+      "description": "Patient examination, vital signs, systemic findings, and daily progress notes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "regNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "chiefComplaints": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "hpi": { "type": "string", "maxLength": 3000 },
+        "pastMedicalHistory": { "type": "string", "maxLength": 2000 },
+        "generalExam": { "type": "string", "maxLength": 1500 },
+        "bpSystolic": { "type": "number" },
+        "bpDiastolic": { "type": "number" },
+        "pulse": { "type": "number" },
+        "temperature": { "type": "number" },
+        "respiratoryRate": { "type": "number" },
+        "spo2": { "type": "number" },
+        "systemicExam": { "type": "string", "maxLength": 2500 },
+        "clinicalFindings": { "type": "string", "maxLength": 2500 },
+        "provisionalDiagnosis": { "type": "string", "maxLength": 500 },
+        "treatmentNotes": { "type": "string", "maxLength": 2500 },
+        "dailyProgressNotes": { "type": "string", "maxLength": 3000 },
+        "examinedBy": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "patientId",
+        "patientName",
+        "regNumber",
+        "chiefComplaints",
+        "hpi",
+        "pastMedicalHistory",
+        "generalExam",
+        "bpSystolic",
+        "bpDiastolic",
+        "pulse",
+        "temperature",
+        "respiratoryRate",
+        "spo2",
+        "systemicExam",
+        "clinicalFindings",
+        "provisionalDiagnosis",
+        "treatmentNotes",
+        "dailyProgressNotes",
+        "examinedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MedicalRecord": {
+      "title": "MedicalRecord",
+      "description": "Chronological clinical record entry for a patient.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "recordType": {
+          "type": "string",
+          "enum": [
+            "Consultation",
+            "Medical History",
+            "Diagnosis",
+            "Medication",
+            "Investigation Report",
+            "Lab Result",
+            "Radiology Report",
+            "Doctor Note",
+            "Discharge Summary"
+          ]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "clinician": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "recordedDate": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "patientId",
+        "patientName",
+        "recordType",
+        "title",
+        "summary",
+        "clinician",
+        "recordedDate",
+        "createdAt"
+      ]
+    },
+    "InvestigationRequest": {
+      "title": "InvestigationRequest",
+      "description": "Diagnostic investigation order awaiting clinician authorization or results.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "regNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "tests": { "type": "array" },
+        "categories": { "type": "array" },
+        "clinicalIndication": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "urgency": { "type": "string", "enum": ["Routine", "Urgent", "STAT"] },
+        "specialInstructions": { "type": "string", "maxLength": 1000 },
+        "status": {
+          "type": "string",
+          "enum": ["Pending Authorization", "Authorized - Sent to Dept", "Completed", "Cancelled"]
+        },
+        "requestedBy": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "authorizedBy": { "type": "string", "maxLength": 120 },
+        "authorizedRole": { "type": "string", "maxLength": 120 },
+        "resultsSummary": { "type": "string", "maxLength": 4000 },
+        "requestedDate": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "patientId",
+        "patientName",
+        "regNumber",
+        "tests",
+        "categories",
+        "clinicalIndication",
+        "urgency",
+        "specialInstructions",
+        "status",
+        "requestedBy",
+        "authorizedBy",
+        "authorizedRole",
+        "resultsSummary",
+        "requestedDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InvestigationCatalogItem": {
+      "title": "InvestigationCatalogItem",
+      "description": "Customizable diagnostic investigation catalog entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "department": { "type": "string", "enum": ["Laboratory", "Radiology", "Cardiology"] },
+        "sampleOrModality": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "prepInstructions": { "type": "string", "maxLength": 400 },
+        "turnaroundTime": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "code",
+        "name",
+        "category",
+        "department",
+        "sampleOrModality",
+        "prepInstructions",
+        "turnaroundTime",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InternTask": {
+      "title": "InternTask",
+      "description": "Daily intern task, follow-up reminder, or documentation checklist item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "patientId": { "type": "string", "maxLength": 64 },
+        "patientName": { "type": "string", "maxLength": 120 },
+        "taskType": {
+          "type": "string",
+          "enum": ["Examination", "Documentation", "Investigation", "Follow-Up", "Handover"]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "priority": { "type": "string", "enum": ["Normal", "High", "Urgent"] },
+        "dueTime": { "type": "string", "maxLength": 40 },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "patientId",
+        "patientName",
+        "taskType",
+        "title",
+        "notes",
+        "priority",
+        "dueTime",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/patients/{patientId}": {
+      "schema": { "$ref": "#/entities/Patient" },
+      "description": "Patient demographic, admission, and ward status records."
+    },
+    "/examinations/{examId}": {
+      "schema": { "$ref": "#/entities/Examination" },
+      "description": "Clinical examinations, vitals, and daily progress notes."
+    },
+    "/medicalRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/MedicalRecord" },
+      "description": "Chronological medical records timeline entries."
+    },
+    "/investigations/{reqId}": {
+      "schema": { "$ref": "#/entities/InvestigationRequest" },
+      "description": "Diagnostic investigation requisitions and clinician authorizations."
+    },
+    "/investigationCatalog/{testId}": {
+      "schema": { "$ref": "#/entities/InvestigationCatalogItem" },
+      "description": "Customizable hospital investigation catalog tests."
+    },
+    "/internTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/InternTask" },
+      "description": "Intern daily responsibilities, follow-ups, and checklist items."
+    }
+  }
+}

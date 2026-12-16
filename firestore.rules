@@ -1,0 +1,412 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'sostranger16@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidPatient(data, patientId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'regNumber', 'name', 'age', 'gender',
+          'contact', 'emergencyContact', 'admissionDate', 'ward',
+          'bedNumber', 'department', 'diagnosis', 'attendingDoctor',
+          'status', 'assignedIntern', 'isTodayVisit', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'regNumber', 'name', 'age', 'gender',
+          'contact', 'emergencyContact', 'admissionDate', 'ward',
+          'bedNumber', 'department', 'diagnosis', 'attendingDoctor',
+          'status', 'assignedIntern', 'isTodayVisit', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == patientId &&
+        isStr(data.ownerUid, 1, 128) &&
+        isStr(data.regNumber, 1, 40) &&
+        isStr(data.name, 1, 120) &&
+        data.age is number && data.age >= 0 && data.age <= 130 &&
+        data.gender in ['Male', 'Female', 'Other'] &&
+        isStr(data.contact, 0, 120) &&
+        isStr(data.emergencyContact, 0, 120) &&
+        isStr(data.admissionDate, 1, 30) &&
+        isStr(data.ward, 1, 60) &&
+        isStr(data.bedNumber, 1, 30) &&
+        isStr(data.department, 1, 80) &&
+        isStr(data.diagnosis, 0, 300) &&
+        isStr(data.attendingDoctor, 1, 120) &&
+        data.status in ['Admitted', 'Waiting Exam', 'Under Observation', 'Critical', 'Discharged'] &&
+        isStr(data.assignedIntern, 0, 120) &&
+        data.isTodayVisit is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidExamination(data, examId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'patientId', 'patientName', 'regNumber',
+          'chiefComplaints', 'hpi', 'pastMedicalHistory', 'generalExam',
+          'bpSystolic', 'bpDiastolic', 'pulse', 'temperature',
+          'respiratoryRate', 'spo2', 'systemicExam', 'clinicalFindings',
+          'provisionalDiagnosis', 'treatmentNotes', 'dailyProgressNotes',
+          'examinedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'patientId', 'patientName', 'regNumber',
+          'chiefComplaints', 'hpi', 'pastMedicalHistory', 'generalExam',
+          'bpSystolic', 'bpDiastolic', 'pulse', 'temperature',
+          'respiratoryRate', 'spo2', 'systemicExam', 'clinicalFindings',
+          'provisionalDiagnosis', 'treatmentNotes', 'dailyProgressNotes',
+          'examinedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == examId &&
+        isStr(data.ownerUid, 1, 128) &&
+        isValidId(data.patientId) &&
+        isStr(data.patientName, 1, 120) &&
+        isStr(data.regNumber, 1, 40) &&
+        isStr(data.chiefComplaints, 1, 1000) &&
+        isStr(data.hpi, 0, 3000) &&
+        isStr(data.pastMedicalHistory, 0, 2000) &&
+        isStr(data.generalExam, 0, 1500) &&
+        data.bpSystolic is number && data.bpSystolic >= 30 && data.bpSystolic <= 300 &&
+        data.bpDiastolic is number && data.bpDiastolic >= 20 && data.bpDiastolic <= 200 &&
+        data.pulse is number && data.pulse >= 20 && data.pulse <= 260 &&
+        data.temperature is number && data.temperature >= 30 && data.temperature <= 45 &&
+        data.respiratoryRate is number && data.respiratoryRate >= 4 && data.respiratoryRate <= 80 &&
+        data.spo2 is number && data.spo2 >= 40 && data.spo2 <= 100 &&
+        isStr(data.systemicExam, 0, 2500) &&
+        isStr(data.clinicalFindings, 0, 2500) &&
+        isStr(data.provisionalDiagnosis, 0, 500) &&
+        isStr(data.treatmentNotes, 0, 2500) &&
+        isStr(data.dailyProgressNotes, 0, 3000) &&
+        isStr(data.examinedBy, 1, 120) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMedicalRecord(data, recordId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'patientId', 'patientName', 'recordType',
+          'title', 'summary', 'clinician', 'recordedDate', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'patientId', 'patientName', 'recordType',
+          'title', 'summary', 'clinician', 'recordedDate', 'createdAt'
+        ]) &&
+        data.id == recordId &&
+        isStr(data.ownerUid, 1, 128) &&
+        isValidId(data.patientId) &&
+        isStr(data.patientName, 1, 120) &&
+        data.recordType in [
+          'Consultation', 'Medical History', 'Diagnosis', 'Medication',
+          'Investigation Report', 'Lab Result', 'Radiology Report',
+          'Doctor Note', 'Discharge Summary'
+        ] &&
+        isStr(data.title, 1, 200) &&
+        isStr(data.summary, 1, 4000) &&
+        isStr(data.clinician, 1, 120) &&
+        isStr(data.recordedDate, 1, 40) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidInvestigation(data, reqId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'patientId', 'patientName', 'regNumber',
+          'tests', 'categories', 'clinicalIndication', 'urgency',
+          'specialInstructions', 'status', 'requestedBy', 'authorizedBy',
+          'authorizedRole', 'resultsSummary', 'requestedDate', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'patientId', 'patientName', 'regNumber',
+          'tests', 'categories', 'clinicalIndication', 'urgency',
+          'specialInstructions', 'status', 'requestedBy', 'authorizedBy',
+          'authorizedRole', 'resultsSummary', 'requestedDate', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == reqId &&
+        isStr(data.ownerUid, 1, 128) &&
+        isValidId(data.patientId) &&
+        isStr(data.patientName, 1, 120) &&
+        isStr(data.regNumber, 1, 40) &&
+        data.tests is list && data.tests.size() >= 1 && data.tests.size() <= 25 &&
+        data.tests[0] is string && data.tests[0].size() >= 1 && data.tests[0].size() <= 160 &&
+        data.categories is list && data.categories.size() >= 1 && data.categories.size() <= 15 &&
+        data.categories[0] is string && data.categories[0].size() >= 1 && data.categories[0].size() <= 80 &&
+        isStr(data.clinicalIndication, 1, 1000) &&
+        data.urgency in ['Routine', 'Urgent', 'STAT'] &&
+        isStr(data.specialInstructions, 0, 1000) &&
+        data.status in ['Pending Authorization', 'Authorized - Sent to Dept', 'Completed', 'Cancelled'] &&
+        isStr(data.requestedBy, 1, 120) &&
+        isStr(data.authorizedBy, 0, 120) &&
+        isStr(data.authorizedRole, 0, 120) &&
+        isStr(data.resultsSummary, 0, 4000) &&
+        isStr(data.requestedDate, 1, 40) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCatalogItem(data, testId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'code', 'name', 'category', 'department',
+          'sampleOrModality', 'prepInstructions', 'turnaroundTime',
+          'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'code', 'name', 'category', 'department',
+          'sampleOrModality', 'prepInstructions', 'turnaroundTime',
+          'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == testId &&
+        isStr(data.ownerUid, 1, 128) &&
+        isStr(data.code, 1, 30) &&
+        isStr(data.name, 1, 160) &&
+        isStr(data.category, 1, 80) &&
+        data.department in ['Laboratory', 'Radiology', 'Cardiology'] &&
+        isStr(data.sampleOrModality, 1, 120) &&
+        isStr(data.prepInstructions, 0, 400) &&
+        isStr(data.turnaroundTime, 1, 60) &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInternTask(data, taskId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'patientId', 'patientName', 'taskType',
+          'title', 'notes', 'priority', 'dueTime', 'completed',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'patientId', 'patientName', 'taskType',
+          'title', 'notes', 'priority', 'dueTime', 'completed',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id == taskId &&
+        isStr(data.ownerUid, 1, 128) &&
+        isStr(data.patientId, 0, 64) &&
+        isStr(data.patientName, 0, 120) &&
+        data.taskType in ['Examination', 'Documentation', 'Investigation', 'Follow-Up', 'Handover'] &&
+        isStr(data.title, 1, 240) &&
+        isStr(data.notes, 0, 1000) &&
+        data.priority in ['Normal', 'High', 'Urgent'] &&
+        isStr(data.dueTime, 0, 40) &&
+        data.completed is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function ownsPatientAfter(patientId) {
+      return existsAfter(/databases/$(database)/documents/patients/$(patientId)) &&
+        getAfter(/databases/$(database)/documents/patients/$(patientId)).data.ownerUid == request.auth.uid;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && (request.auth.uid == adminUid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    match /patients/{patientId} {
+      allow get: if isValidId(patientId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(patientId) &&
+        isSignedIn() &&
+        isValidPatient(incoming(), patientId) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(patientId) &&
+        isSignedIn() &&
+        isValidPatient(incoming(), patientId) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().ownerUid == request.auth.uid || isAdmin()) &&
+        (
+          isAdmin() ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'age', 'gender', 'contact', 'emergencyContact',
+              'ward', 'bedNumber', 'department', 'diagnosis',
+              'attendingDoctor', 'status', 'assignedIntern', 'isTodayVisit', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(patientId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /examinations/{examId} {
+      allow get: if isValidId(examId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(examId) &&
+        isSignedIn() &&
+        isValidExamination(incoming(), examId) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (ownsPatientAfter(incoming().patientId) || isAdmin());
+      allow update: if isValidId(examId) &&
+        isSignedIn() &&
+        isValidExamination(incoming(), examId) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().patientId == existing().patientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().ownerUid == request.auth.uid || isAdmin()) &&
+        (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'chiefComplaints', 'hpi', 'pastMedicalHistory', 'generalExam',
+            'bpSystolic', 'bpDiastolic', 'pulse', 'temperature',
+            'respiratoryRate', 'spo2', 'systemicExam', 'clinicalFindings',
+            'provisionalDiagnosis', 'treatmentNotes', 'dailyProgressNotes',
+            'examinedBy', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(examId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /medicalRecords/{recordId} {
+      allow get: if isValidId(recordId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(recordId) &&
+        isSignedIn() &&
+        isValidMedicalRecord(incoming(), recordId) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        (ownsPatientAfter(incoming().patientId) || isAdmin());
+      allow update: if false;
+      allow delete: if isValidId(recordId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /investigations/{reqId} {
+      allow get: if isValidId(reqId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(reqId) &&
+        isSignedIn() &&
+        isValidInvestigation(incoming(), reqId) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (ownsPatientAfter(incoming().patientId) || isAdmin());
+      allow update: if isValidId(reqId) &&
+        isSignedIn() &&
+        isValidInvestigation(incoming(), reqId) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().patientId == existing().patientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().ownerUid == request.auth.uid || isAdmin()) &&
+        (
+          isAdmin() ||
+          (
+            !(existing().status in ['Completed', 'Cancelled']) &&
+            (
+              // Action: Clinician Authorization
+              (
+                existing().status == 'Pending Authorization' &&
+                incoming().status == 'Authorized - Sent to Dept' &&
+                incoming().authorizedBy.size() >= 2 &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'authorizedBy', 'authorizedRole', 'updatedAt'])
+              ) ||
+              // Action: Record Results & Complete
+              (
+                existing().status == 'Authorized - Sent to Dept' &&
+                incoming().status == 'Completed' &&
+                incoming().resultsSummary.size() >= 1 &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resultsSummary', 'updatedAt'])
+              ) ||
+              // Action: Cancel before completion
+              (
+                incoming().status == 'Cancelled' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              ) ||
+              // Action: Edit clinical indication / instructions while pending
+              (
+                existing().status == 'Pending Authorization' &&
+                incoming().status == 'Pending Authorization' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['clinicalIndication', 'urgency', 'specialInstructions', 'updatedAt'])
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(reqId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /investigationCatalog/{testId} {
+      allow get: if isValidId(testId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(testId) &&
+        isSignedIn() &&
+        isValidCatalogItem(incoming(), testId) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(testId) &&
+        isSignedIn() &&
+        isValidCatalogItem(incoming(), testId) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().ownerUid == request.auth.uid || isAdmin()) &&
+        (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'code', 'name', 'category', 'department',
+            'sampleOrModality', 'prepInstructions', 'turnaroundTime',
+            'isActive', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(testId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /internTasks/{taskId} {
+      allow get: if isValidId(taskId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(taskId) &&
+        isSignedIn() &&
+        isValidInternTask(incoming(), taskId) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(taskId) &&
+        isSignedIn() &&
+        isValidInternTask(incoming(), taskId) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().ownerUid == request.auth.uid || isAdmin()) &&
+        (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'notes', 'priority', 'dueTime', 'completed', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(taskId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+  }
+}

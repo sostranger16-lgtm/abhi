@@ -1,0 +1,6 @@
+{
+  "name": "Hospital Assist",
+  "description": "AI-powered hospital assistance platform for medical interns, junior doctors, and clinical staff.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
